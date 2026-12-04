@@ -33,16 +33,16 @@ if submitted:
     except ValidationError:
         st.error("The generated response did not match the required SOAP structure. Please try again.")
     except AuthenticationError:
-        st.error("Gemini authentication failed. Check your API key.")
+        st.error("Groq authentication failed. Check your GROQ_API_KEY in Streamlit Secrets.")
     except BadRequestError:
-        st.error("Gemini rejected the request. Check the input and model configuration.")
+        st.error("Groq rejected the request. Check the selected model and request configuration.")
     except RateLimitError:
-        st.error("Gemini rate limit or quota reached. Please try again later.")
+        st.error("Groq rate limit or usage limit reached. Please wait and try again later.")
     except (APITimeoutError, APIConnectionError):
-        st.error("Could not reach Gemini in time. Check your connection and retry.")
+        st.error("Could not reach Groq in time. Check the connection and retry.")
     except InternalServerError:
-        st.error("Gemini is temporarily unavailable. Please try again later.")
+        st.error("Groq is temporarily unavailable. Please try again later.")
     except APIStatusError as error:
-        st.error(f"Gemini request failed (HTTP {error.status_code}). Check your model configuration.")
+        st.error(f"Groq request failed (HTTP {error.status_code}). Check the model and API configuration.")
     except Exception:
         st.error("An unexpected error occurred while generating the note.")
