@@ -1,13 +1,13 @@
 # Smart Medical Note Assistant
 
-A Streamlit application that converts unstructured practitioner notes into structured **SOAP (Subjective, Objective, Assessment, Plan)** documentation using Google's Gemini API.
+A Streamlit application that converts unstructured practitioner notes into structured **SOAP (Subjective, Objective, Assessment, Plan)** documentation using Groq-hosted language models.
 
-It demonstrates an end-to-end LLM application workflow: input validation, role-aware prompt construction, Gemini API integration, structured JSON output, Pydantic schema validation, retry handling, and downloadable results.
+It demonstrates an end-to-end LLM application workflow: input validation, role-aware prompt construction, API integration, strict JSON Schema output, Pydantic validation, retry handling, and downloadable results.
 
 <p align="center">
   <a href="https://github.com/duaajaved321/Smart-Medical-Note-Assistant">GitHub Repository</a>
   &nbsp;•&nbsp;
-  <strong>Live demo: Not deployed yet</strong>
+  <strong>Live demo: Deployment in progress</strong>
 </p>
 
 ## Project Overview
@@ -21,7 +21,7 @@ Practitioners often write clinical information as free-form notes. This applicat
 - **SOAP note generation:** Organizes free-text notes into Subjective, Objective, Assessment, and Plan.
 - **Practitioner context:** Includes the selected practitioner role in the prompt.
 - **Grounding instructions:** Tells the model to use only the information in the source notes, preserve uncertainty and negation, and avoid inventing clinical details.
-- **Structured output:** Requests JSON from Gemini and validates it with a strict Pydantic schema.
+- **Strict structured output:** Uses Groq Structured Outputs with a JSON Schema for the four required SOAP fields, followed by Pydantic validation.
 - **Input validation:** Rejects empty notes and notes longer than 10,000 characters.
 - **Retry handling:** Retries selected temporary API failures with exponential backoff, for up to three attempts.
 - **Error handling:** Handles common authentication, request, rate-limit, timeout, connection, and server errors.
@@ -38,15 +38,14 @@ flowchart TD
     C --> D{Input valid?}
     D -- No --> E[Show validation message]
     D -- Yes --> F[Process notes and build<br/>role-aware prompt]
-    F --> G[Gemini API call]
+    F --> G[Groq API<br/>GPT-OSS 20B]
     G --> H{Temporary API failure?}
     H -- Yes --> I[Retry with exponential backoff<br/>up to 3 attempts]
     I --> G
-    H -- No --> J[Receive JSON response]
-    J --> K{Pydantic schema valid?}
-    K -- No --> L[Show response or validation error]
-    K -- Yes --> M[Display the four SOAP sections]
-    M --> N[Download SOAP note as JSON]
+    H -- No --> J[Receive schema-constrained JSON]
+    J --> K[Pydantic validation]
+    K --> L[Display the four SOAP sections]
+    L --> M[Download SOAP note as JSON]
 
     classDef input fill:#e8f1ff,stroke:#4779bd,color:#17365d,stroke-width:1.5px
     classDef process fill:#e9f7ef,stroke:#3d9561,color:#174d2d,stroke-width:1.5px
@@ -56,20 +55,20 @@ flowchart TD
 
     class A,B input
     class C,F,G,I,J process
-    class D,H,K decision
-    class E,L error
-    class M,N output
+    class D,H decision
+    class E error
+    class K,L,M output
 ```
 
 ## Architecture and Code Structure
 
-The application separates the user interface, Gemini interaction, configuration, and response validation.
+The application separates the user interface, Groq interaction, configuration, and response validation.
 
 | File | Responsibility |
 |---|---|
 | `main.py` | Streamlit interface, user input, result display, downloads, and UI error handling |
-| `medical_service.py` | Input processing, prompt construction, Gemini requests, and retry logic |
-| `config.py` | Environment configuration and Gemini API client setup |
+| `medical_service.py` | Input processing, prompt construction, Groq requests, strict response schema, and retry logic |
+| `config.py` | Groq API configuration, model selection, and OpenAI-compatible client setup |
 | `validation.py` | Pydantic SOAP schema and JSON response validation |
 | `.env.example` | Example environment variable configuration |
 | `requirements.txt` | Python dependencies |
@@ -79,15 +78,19 @@ The application separates the user interface, Gemini interaction, configuration,
 
 - **Language:** Python 3.10+
 - **Interface:** Streamlit
-- **LLM:** Google Gemini API (default model: `gemini-2.5-flash`)
-- **API client:** OpenAI Python SDK using Gemini's OpenAI-compatible endpoint
+- **LLM provider:** Groq
+- **Default model:** `openai/gpt-oss-20b`
+- **API client:** OpenAI Python SDK using Groq's OpenAI-compatible endpoint
+- **Structured output:** Groq JSON Schema mode
 - **Validation:** Pydantic
 - **Configuration:** python-dotenv
 - **Retries:** Tenacity
 
+The selected GPT-OSS 20B model supports Groq's strict Structured Outputs mode. See the [Groq model list](https://console.groq.com/docs/models) and [Structured Outputs documentation](https://console.groq.com/docs/structured-outputs).
+
 ## Getting Started
 
-The project currently runs locally; a hosted demo has not been deployed.
+The Streamlit Cloud deployment is being configured; a working public demo link is not available yet.
 
 ### 1. Clone the repository
 
@@ -119,16 +122,18 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4. Configure the Gemini API
+The existing OpenAI Python SDK is used with Groq's OpenAI-compatible API, so a separate Groq SDK is not required.
+
+### 4. Configure the Groq API
 
 Create a local `.env` file in the project root, using `.env.example` as a guide:
 
 ```env
-GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
+GROQ_API_KEY=your_groq_api_key_here
+GROQ_MODEL=openai/gpt-oss-20b
 ```
 
-Get an API key from [Google AI Studio](https://aistudio.google.com/app/apikey). The model can be changed through `GEMINI_MODEL` without modifying the source code.
+Create an API key in the [Groq Console](https://console.groq.com/keys). The model can be changed through `GROQ_MODEL` without modifying source code, provided the selected model supports the request's structured-output configuration.
 
 **Keep API credentials private.** Never commit your `.env` file or expose your API key in screenshots or logs. Use fictional notes when testing.
 
@@ -139,6 +144,17 @@ streamlit run main.py
 ```
 
 Open the local address printed in the terminal, usually [http://localhost:8501](http://localhost:8501).
+
+## Streamlit Community Cloud Secrets
+
+For deployment, add these entries in the app's **Settings → Secrets**:
+
+```toml
+GROQ_API_KEY = "your_actual_groq_api_key"
+GROQ_MODEL = "openai/gpt-oss-20b"
+```
+
+Save the secrets and reboot the app if it does not restart automatically. Do not put API keys in GitHub.
 
 ## Example
 
@@ -172,13 +188,13 @@ The implementation includes several safeguards:
 
 - Trims and validates the practitioner input.
 - Rejects empty input and input exceeding the 10,000-character limit.
-- Requests a JSON object from Gemini.
-- Requires all four SOAP fields to be non-empty strings.
+- Requests a strict JSON Schema response with exactly four string fields.
+- Requires all four SOAP fields to be non-empty strings through Pydantic validation.
 - Rejects unexpected fields through the Pydantic schema.
 - Retries selected rate-limit, timeout, connection, and server failures up to three attempts, using exponential backoff.
 - Handles common API and validation errors in the Streamlit interface.
 
-These checks improve input and output structure; they do **not** guarantee that generated clinical content is complete or medically correct.
+Structured output enforces the response format; it does **not** guarantee that generated clinical content is complete or medically correct.
 
 ## Evaluation Status
 
@@ -203,11 +219,12 @@ These are proposed evaluation measures, not completed experiments.
 - Generated content may omit, rearrange, or misrepresent information. A qualified clinician must verify every section against the source notes.
 - The application must not be used as a source of diagnoses or treatment decisions.
 - Do not submit identifiable patient information unless appropriate authorization, consent, and a compliant environment are in place.
-- Notes are sent to Google's Gemini API. Review the provider's current privacy and data-handling terms before using sensitive information.
+- Notes are sent to Groq's API. Review the provider's current privacy and data-handling terms before using sensitive information.
+- Groq API usage is subject to account and model rate limits; changing providers does not guarantee unlimited requests.
 
 ## Future Improvements
 
-- Deploy a hosted demo with appropriate security and privacy controls.
+- Complete and verify the hosted demo with appropriate security and privacy controls.
 - Add automated unit and integration tests.
 - Evaluate outputs using a reviewed test set and report transparent results.
 - Add support for additional clinical note formats, with appropriate validation.
