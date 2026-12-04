@@ -23,7 +23,7 @@ The application allows practitioners to select their role and enter unstructured
 
 The application converts the submitted notes into structured SOAP sections: Subjective, Objective, Assessment, and Plan.
 
-![Generated SOAP Note](ScreenShots/smart%20medical%20notes%20assistant%202.png)
+![Generated SOAP Note](ScreenShots/smart%20medical%20notes%20assistant2.png)
 
 **Live Demo:** https://smart-medical-note-assistant.streamlit.app/
 
