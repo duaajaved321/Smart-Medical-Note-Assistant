@@ -1,48 +1,93 @@
 # Smart Medical Note Assistant
 
-A Streamlit application that transforms unstructured practitioner notes into structured **SOAP (Subjective, Objective, Assessment, Plan)** documentation using Google's Gemini API.
+A Streamlit application that converts unstructured practitioner notes into structured **SOAP (Subjective, Objective, Assessment, Plan)** documentation using Google's Gemini API.
 
-The project demonstrates prompt engineering, API integration, input validation, structured model output, Pydantic validation, and retry handling.
+It demonstrates an end-to-end LLM application workflow: input validation, role-aware prompt construction, Gemini API integration, structured JSON output, Pydantic schema validation, retry handling, and downloadable results.
 
-## Features
+<p align="center">
+  <a href="https://github.com/duaajaved321/Smart-Medical-Note-Assistant">GitHub Repository</a>
+  &nbsp;•&nbsp;
+  <strong>Live demo: Not deployed yet</strong>
+</p>
 
-- Converts free-text practitioner notes into a structured SOAP note.
-- Supports practitioner-role context in the prompt.
-- Requests JSON output from Gemini and validates it with a strict Pydantic schema.
-- Rejects empty notes and notes longer than 10,000 characters.
-- Retries selected temporary API failures with exponential backoff (up to three attempts).
-- Handles authentication, quota, connection, timeout, and API errors.
-- Displays the four SOAP sections and allows the result to be downloaded as JSON.
-- Loads API credentials from environment variables.
+## Project Overview
 
-## How It Works
+Practitioners often write clinical information as free-form notes. This application helps organize the supplied information into four SOAP sections while instructing the model not to add unsupported clinical details.
 
-1. Practitioner enters notes in Streamlit.
-2. The application trims and validates the input.
-3. A prompt asks Gemini to organize source information into SOAP sections without inventing missing details.
-4. Gemini returns JSON.
-5. Pydantic validates the required fields and rejects unexpected fields.
-6. The validated note is displayed and can be downloaded.
+**Important:** The application is a learning/demo project. It does not replace clinical judgment, and every generated note must be reviewed by a qualified clinician.
 
-## Project Structure
+## Key Features
 
-```text
-Smart-Medical-Note-Assistant/
-├── main.py              # Streamlit interface and error handling
-├── medical_service.py   # Input processing, prompt building, Gemini calls, retries
-├── config.py            # Environment configuration and API client
-├── validation.py        # Pydantic SOAP schema and JSON validation
-├── requirements.txt
-├── .env.example
-├── .gitignore
-└── README.md
+- **SOAP note generation:** Organizes free-text notes into Subjective, Objective, Assessment, and Plan.
+- **Practitioner context:** Includes the selected practitioner role in the prompt.
+- **Grounding instructions:** Tells the model to use only the information in the source notes, preserve uncertainty and negation, and avoid inventing clinical details.
+- **Structured output:** Requests JSON from Gemini and validates it with a strict Pydantic schema.
+- **Input validation:** Rejects empty notes and notes longer than 10,000 characters.
+- **Retry handling:** Retries selected temporary API failures with exponential backoff, for up to three attempts.
+- **Error handling:** Handles common authentication, request, rate-limit, timeout, connection, and server errors.
+- **Download:** Displays the validated SOAP sections and provides a JSON download.
+
+## Application Workflow
+
+The diagram shows the request path, validation checkpoints, and the main error paths.
+
+```mermaid
+flowchart TD
+    A([Practitioner]) --> B[Enter notes and select role]
+    B --> C[Streamlit interface<br/>main.py]
+    C --> D{Input valid?}
+    D -- No --> E[Show validation message]
+    D -- Yes --> F[Process notes and build<br/>role-aware prompt]
+    F --> G[Gemini API call]
+    G --> H{Temporary API failure?}
+    H -- Yes --> I[Retry with exponential backoff<br/>up to 3 attempts]
+    I --> G
+    H -- No --> J[Receive JSON response]
+    J --> K{Pydantic schema valid?}
+    K -- No --> L[Show response or validation error]
+    K -- Yes --> M[Display the four SOAP sections]
+    M --> N[Download SOAP note as JSON]
+
+    classDef input fill:#e8f1ff,stroke:#4779bd,color:#17365d,stroke-width:1.5px
+    classDef process fill:#e9f7ef,stroke:#3d9561,color:#174d2d,stroke-width:1.5px
+    classDef decision fill:#fff4d6,stroke:#c28a22,color:#65480b,stroke-width:1.5px
+    classDef error fill:#fdeaea,stroke:#c45b5b,color:#702b2b,stroke-width:1.5px
+    classDef output fill:#eee9ff,stroke:#8064bd,color:#38266b,stroke-width:1.5px
+
+    class A,B input
+    class C,F,G,I,J process
+    class D,H,K decision
+    class E,L error
+    class M,N output
 ```
+
+## Architecture and Code Structure
+
+The application separates the user interface, Gemini interaction, configuration, and response validation.
+
+| File | Responsibility |
+|---|---|
+| `main.py` | Streamlit interface, user input, result display, downloads, and UI error handling |
+| `medical_service.py` | Input processing, prompt construction, Gemini requests, and retry logic |
+| `config.py` | Environment configuration and Gemini API client setup |
+| `validation.py` | Pydantic SOAP schema and JSON response validation |
+| `.env.example` | Example environment variable configuration |
+| `requirements.txt` | Python dependencies |
+| `.gitignore` | Excludes local secrets and generated development files |
 
 ## Tech Stack
 
-Python 3.10+, Streamlit, Google Gemini API, OpenAI Python SDK (Gemini-compatible endpoint), Pydantic, python-dotenv, and Tenacity.
+- **Language:** Python 3.10+
+- **Interface:** Streamlit
+- **LLM:** Google Gemini API (default model: `gemini-2.5-flash`)
+- **API client:** OpenAI Python SDK using Gemini's OpenAI-compatible endpoint
+- **Validation:** Pydantic
+- **Configuration:** python-dotenv
+- **Retries:** Tenacity
 
 ## Getting Started
+
+The project currently runs locally; a hosted demo has not been deployed.
 
 ### 1. Clone the repository
 
@@ -51,13 +96,13 @@ git clone https://github.com/duaajaved321/Smart-Medical-Note-Assistant.git
 cd Smart-Medical-Note-Assistant
 ```
 
-### 2. Create and activate a virtual environment
+### 2. Create a virtual environment
 
 **Windows PowerShell**
 
 ```powershell
 python -m venv .venv
-.venv\\Scripts\\Activate.ps1
+.venv\Scripts\Activate.ps1
 ```
 
 **macOS / Linux**
@@ -74,30 +119,30 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4. Configure Gemini
+### 4. Configure the Gemini API
 
-Create a local `.env` file using `.env.example` as a guide:
+Create a local `.env` file in the project root, using `.env.example` as a guide:
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key_here
 GEMINI_MODEL=gemini-2.5-flash
 ```
 
-Get an API key from [Google AI Studio](https://aistudio.google.com/app/apikey). The model can be changed through `GEMINI_MODEL` without editing source code.
+Get an API key from [Google AI Studio](https://aistudio.google.com/app/apikey). The model can be changed through `GEMINI_MODEL` without modifying the source code.
 
-**Never commit `.env` or share API keys.** The `.gitignore` excludes local secrets. Use fictional notes while testing.
+**Keep API credentials private.** Never commit your `.env` file or expose your API key in screenshots or logs. Use fictional notes when testing.
 
-### 5. Run the application
+### 5. Start the application
 
 ```bash
 streamlit run main.py
 ```
 
-Open the local URL shown in the terminal, usually `http://localhost:8501`.
+Open the local address printed in the terminal, usually [http://localhost:8501](http://localhost:8501).
 
 ## Example
 
-**Practitioner notes**
+**Input — practitioner notes**
 
 ```text
 - Patient reports fever for 2 days
@@ -108,7 +153,7 @@ Open the local URL shown in the terminal, usually `http://localhost:8501`.
 - Plan: Rest and fluids
 ```
 
-**Illustrative SOAP output**
+**Illustrative output — SOAP JSON**
 
 ```json
 {
@@ -119,25 +164,54 @@ Open the local URL shown in the terminal, usually `http://localhost:8501`.
 }
 ```
 
-Actual wording is generated by the configured model and must be reviewed.
+This is an illustrative example, not a recorded model response. Actual wording depends on the configured model and must be checked against the original notes.
 
 ## Validation and Error Handling
 
-- Empty input and inputs over 10,000 characters are rejected.
-- The model response must be valid JSON.
-- All four SOAP fields are required and must be non-empty strings.
-- Unexpected JSON fields are rejected.
-- Temporary rate-limit, timeout, connection, and server failures are retried up to three attempts.
-- Common authentication, invalid-request, quota, and API failures receive user-friendly messages.
+The implementation includes several safeguards:
+
+- Trims and validates the practitioner input.
+- Rejects empty input and input exceeding the 10,000-character limit.
+- Requests a JSON object from Gemini.
+- Requires all four SOAP fields to be non-empty strings.
+- Rejects unexpected fields through the Pydantic schema.
+- Retries selected rate-limit, timeout, connection, and server failures up to three attempts, using exponential backoff.
+- Handles common API and validation errors in the Streamlit interface.
+
+These checks improve input and output structure; they do **not** guarantee that generated clinical content is complete or medically correct.
+
+## Evaluation Status
+
+No formal benchmark results or automated test suite are currently included in this repository. Therefore, no accuracy, clinical-quality, or reliability score is claimed.
+
+A useful next evaluation step would be to build a small, de-identified or fictional test set and assess:
+
+- **Source fidelity:** Does the output stay within the information provided?
+- **Unsupported additions:** Does it introduce symptoms, findings, diagnoses, or plans absent from the input?
+- **Section completeness:** Is relevant information placed in the appropriate SOAP section?
+- **Schema validity:** Does every response satisfy the required JSON structure?
+- **Human review:** How often do qualified reviewers need to correct the generated note?
+- **Latency and failures:** How long do requests take, and how often do API or validation errors occur?
+
+These are proposed evaluation measures, not completed experiments.
 
 ## Limitations and Responsible Use
 
-- SOAP is the only supported note format.
-- No database storage is implemented.
-- This is a learning/demo project, not a certified clinical documentation system or medical device.
-- Generated content can omit or misrepresent information. A qualified clinician must verify every section against the source notes.
-- Do not use the model as a source of diagnoses or treatment decisions.
-- Do not submit identifiable patient data unless authorization, consent, and a compliant environment have been established.
-- Notes are sent to Google's Gemini API. Review the provider's applicable privacy and data-handling terms before using sensitive information.
+- Only the SOAP format is supported.
+- No database or persistent note storage is implemented.
+- This is an educational/demo application, not a certified clinical documentation system or medical device.
+- Generated content may omit, rearrange, or misrepresent information. A qualified clinician must verify every section against the source notes.
+- The application must not be used as a source of diagnoses or treatment decisions.
+- Do not submit identifiable patient information unless appropriate authorization, consent, and a compliant environment are in place.
+- Notes are sent to Google's Gemini API. Review the provider's current privacy and data-handling terms before using sensitive information.
 
+## Future Improvements
 
+- Deploy a hosted demo with appropriate security and privacy controls.
+- Add automated unit and integration tests.
+- Evaluate outputs using a reviewed test set and report transparent results.
+- Add support for additional clinical note formats, with appropriate validation.
+
+---
+
+**Author:** [Dua Javed](https://github.com/duaajaved321)
