@@ -10,6 +10,23 @@ It demonstrates an end-to-end LLM application workflow: input validation, role-a
   <a href="https://github.com/duaajaved321/Smart-Medical-Note-Assistant">GitHub Repository</a>
 </p>
 
+
+## Application Screenshots
+
+### 1. Smart Medical Note Assistant — Input Interface
+
+The application allows practitioners to select their role and enter unstructured clinical notes.
+
+![Smart Medical Note Assistant - Input](ScreenShots/smart%20medical%20notes%20assistant1.png)
+
+### 2. Generated SOAP Note
+
+The application converts the submitted notes into structured SOAP sections: Subjective, Objective, Assessment, and Plan.
+
+![Generated SOAP Note](ScreenShots/smart%20medical%20notes%20assistant%202.png)
+
+**Live Demo:** https://smart-medical-note-assistant.streamlit.app/
+
 ## Project Overview
 
 Practitioners often write clinical information as free-form notes. This application helps organize the supplied information into four SOAP sections while instructing the model not to add unsupported clinical details.
