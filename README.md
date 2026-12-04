@@ -5,9 +5,9 @@ A Streamlit application that converts unstructured practitioner notes into struc
 It demonstrates an end-to-end LLM application workflow: input validation, role-aware prompt construction, API integration, strict JSON Schema output, Pydantic validation, retry handling, and downloadable results.
 
 <p align="center">
-  <a href="https://github.com/duaajaved321/Smart-Medical-Note-Assistant">GitHub Repository</a>
+  <a href="https://smart-medical-note-assistant.streamlit.app/">Live Demo</a>
   &nbsp;•&nbsp;
-  <strong>Live demo: Deployment in progress</strong>
+  <a href="https://github.com/duaajaved321/Smart-Medical-Note-Assistant">GitHub Repository</a>
 </p>
 
 ## Project Overview
@@ -90,7 +90,7 @@ The selected GPT-OSS 20B model supports Groq's strict Structured Outputs mode. S
 
 ## Getting Started
 
-The Streamlit Cloud deployment is being configured; a working public demo link is not available yet.
+The application is deployed on [Streamlit Community Cloud](https://smart-medical-note-assistant.streamlit.app/). You can try the live demo or run it locally by following the steps below.
 
 ### 1. Clone the repository
 
@@ -224,7 +224,6 @@ These are proposed evaluation measures, not completed experiments.
 
 ## Future Improvements
 
-- Complete and verify the hosted demo with appropriate security and privacy controls.
 - Add automated unit and integration tests.
 - Evaluate outputs using a reviewed test set and report transparent results.
 - Add support for additional clinical note formats, with appropriate validation.
